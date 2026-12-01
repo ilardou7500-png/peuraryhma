@@ -128,6 +128,16 @@ button.z{min-width:48px;padding:6px 10px}
 #kills{display:flex;flex-direction:column}
 .kr{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--bd);border-radius:0;padding:10px 0;min-height:44px;color:var(--tx);font:500 15px/1.3 var(--fb);text-transform:none;letter-spacing:0}
 .kr:first-child{border-top:0}.kr b{font-weight:700}.kr .mu{font-size:13px}
+#fsheet{max-height:90vh;overflow-y:auto}
+.fr{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--bd)}.fr:first-child{border-top:0}
+.frh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.frh .snm{font-weight:700;font-size:17px;min-width:0;overflow-wrap:anywhere}
+.fdays{font-family:var(--fh);font-size:18px;font-weight:700;white-space:nowrap}
+.fdays.good{color:var(--free)}.fdays.mid{color:var(--warn)}.fdays.old{color:var(--busy)}.fdays.none{color:var(--mu)}
+.fr .mu{font-size:13px}
+.fr button{align-self:stretch;height:44px;min-height:44px}
+.fprev{font-size:12px;color:var(--mu)}
+#fwhat button.on{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
 [hidden]{display:none!important}
 </style></head><body>
 <header class="hd">
@@ -155,6 +165,17 @@ button.z{min-width:48px;padding:6px 10px}
  </div>
  <button id="ksave" class="p" style="width:100%">Merkitse saalis</button>
  <button id="krel" style="width:100%" hidden>Palauta lupa vapaaksi</button>
+</div>
+<div class="sheet" id="fsheet" role="dialog" aria-label="Kirjaa ruokinta" hidden>
+ <div class="shh"><h2 id="ftitle">Ruokinta</h2><button id="fx" aria-label="Sulje">✕</button></div>
+ <div class="mu" id="fsub">Mitä automaattiin lisättiin?</div>
+ <div class="kf"><div class="kl2">Rehu</div><div class="seg" id="fwhat"><button type="button" data-v="kaura">Kaura</button><button type="button" data-v="porkkana">Porkkana</button></div></div>
+ <div class="kg2">
+  <label class="kf"><span class="kl2">Kuka</span><input id="fby" type="text" placeholder="Nimi" autocomplete="off"></label>
+  <label class="kf"><span class="kl2">Päivämäärä</span><input id="fdate" type="text" placeholder="esim. 1.12.2026" autocomplete="off"></label>
+ </div>
+ <label class="kf"><span class="kl2">Lisätieto (vapaaehtoinen)</span><input id="fnote" type="text" placeholder="esim. puolikas säkki, suolakivi" autocomplete="off"></label>
+ <button id="fsave" class="p" style="width:100%">Tallenna ruokinta</button>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="c" id="warn" hidden></div>
@@ -241,6 +262,8 @@ button.z{min-width:48px;padding:6px 10px}
 <section class="c" aria-label="Passit"><h2>Passit</h2><div id="sl"><div class="mu">Ei passeja vielä.</div></div></section>
 <section class="c" aria-label="Kuka missä" hidden><h2>Kuka missä</h2><div id="pl"><div class="mu">Ei kukaan ole merkinnyt itseään.</div></div></section>
 <section class="c" aria-label="Tapahtumat"><h2>Tapahtumat</h2><div id="evl"><div class="mu">Passivaraukset ja käytetyt luvat näkyvät tässä ja ilmoituksena kaikille.</div></div></section>
+<section class="c" aria-label="Ruokinta"><div class="ch"><h2>Ruokinta</h2><span class="note">Viimeisin täyttö per passi</span></div><div id="feedl"><div class="mu">Passit latautuvat…</div></div></section>
+
 
 <script>
 const $=s=>document.querySelector(s),NS="http://www.w3.org/2000/svg";
@@ -368,7 +391,7 @@ function fiToTime(v){v=(v||"").trim();if(!v)return"";const m=/^(\d{1,2})(?:[.:,]
 
 function openKill(id){killFor=id;const p=permits[id],edit=!!p.used;krel=false;
  $("#ktitle").textContent=edit?"Saaliin tiedot":"Uusi saalis";
- $("#ksub").textContent=(p.type==="adult"?"Aikuinen peura":"Vasa")+" · kaikki kentät ovat vapaaehtoisia.";
+ $("#ksub").textContent=(p.type==="adult"?"Aikuinen peura":"Vasa")+" · kaikki kentät ovat vapaaehtoisia.";$("#ksub").style.color="";
  kstand=edit?(p.stand||""):"";ksex=edit?(p.sex||""):"";
  $("#kw").value=edit&&p.weight!=null?String(p.weight).replace(".",","):"";
  $("#kd").value=isoToFi(edit?(p.date||""):todayStr());
@@ -386,7 +409,7 @@ function renderKillOpts(){const box=$("#kopts");box.textContent="";
 document.querySelectorAll("#ksex button").forEach(b=>b.onclick=()=>{ksex=ksex===b.dataset.v?"":b.dataset.v;renderKillOpts()});
 function closeKill(){killFor=null;$("#ksheet").hidden=true}
 $("#kx").onclick=closeKill;
-$("#ksave").onclick=()=>{const id=killFor,p=permits[id];if(!p||!db)return;
+$("#ksave").onclick=async()=>{const id=killFor,p=permits[id];if(!p||!db)return;
  const w=$("#kw").value.trim().replace(",","."),wn=w===""?null:Math.round(parseFloat(w)*10)/10;
  if(w!==""&&(isNaN(wn)||wn<=0||wn>200)){$("#ksub").textContent="Tarkista teuraspaino: anna kilot numerona, esim. 24,5.";$("#kw").focus();return}
  const di=fiToIso($("#kd").value),ti=fiToTime($("#kt").value);
@@ -394,13 +417,15 @@ $("#ksave").onclick=()=>{const id=killFor,p=permits[id];if(!p||!db)return;
  if(ti===null){$("#ksub").textContent="Tarkista kellonaika: muoto tunnit.minuutit, esim. 18.30.";$("#kt").focus();return}
  const data={stand:kstand,sex:ksex,weight:wn,date:di,time:ti,shooter:$("#ks").value.trim()};
  const n=myName();
- if(!p.used){Object.assign(data,{used:true,usedBy:n||"",usedAt:Date.now()});db.collection("permits").doc(id).update(data);
+ const fail=e=>{$("#ksub").textContent=e&&e.code==="permission-denied"?"Tallennus estettiin. Tietokannan säännöt pitää päivittää (Firebase › Firestore › Rules).":"Tallennus ei onnistunut. Tarkista nettiyhteys ja yritä uudelleen.";$("#ksub").style.color="var(--busy)"};
+ $("#ksave").disabled=true;
+ try{if(!p.used){Object.assign(data,{used:true,usedBy:n||"",usedAt:Date.now()});await db.collection("permits").doc(id).update(data);
   const left=Object.values(permits).filter(q=>q.type===p.type&&!q.used).length-1,sn=kstand&&stands[kstand]?stands[kstand].name:"";
   const det=[data.sex,data.weight!=null?String(data.weight).replace(".",",")+" kg":""].filter(Boolean).join(", ");
   logEv("permit",(data.shooter||n||"Joku")+" ampui "+(p.type==="adult"?"aikuisen peuran":"vasan")+(det?" ("+det+")":"")+(sn?" · "+sn:"")+" · jäljellä "+left);
   $("#pmsg").textContent="Saalis merkitty."}
- else{db.collection("permits").doc(id).update(data);$("#pmsg").textContent="Saaliin tiedot päivitetty."}
- closeKill()};
+ else{await db.collection("permits").doc(id).update(data);$("#pmsg").textContent="Saaliin tiedot päivitetty."}
+ closeKill()}catch(e){fail(e)}finally{$("#ksave").disabled=false}};
 $("#krel").onclick=()=>{const id=killFor,p=permits[id];if(!p||!db)return;
  if(!krel){krel=true;$("#krel").textContent="Vahvista: palauta lupa vapaaksi";$("#krel").classList.add("p");return}
  db.collection("permits").doc(id).update({used:false,usedBy:"",usedAt:0,stand:"",sex:"",weight:null,date:"",time:"",shooter:""});
@@ -415,6 +440,37 @@ function drawKills(){const box=$("#kills");if(!box)return;box.textContent="";
   const parts=[p.stand&&stands[p.stand]?stands[p.stand].name:"",when,p.shooter||p.usedBy||""].filter(Boolean);
   m.textContent=parts.length?parts.join(" · "):"Ei lisätietoja · napauta lisätäksesi";
   r.append(t,m);r.onclick=()=>openKill(id);box.append(r)})}
+
+let feedings=[],feedFor=null,fsel={kaura:false,porkkana:false};
+function daysSince(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||"");if(!m)return null;const d=new Date(+m[1],+m[2]-1,+m[3]),n=new Date();n.setHours(0,0,0,0);return Math.round((n-d)/864e5)}
+const feedWhat=f=>[f.kaura?"kaura":"",f.porkkana?"porkkana":""].filter(Boolean).join(" + ");
+function drawFeed(){const box=$("#feedl");if(!box)return;box.textContent="";
+ const ids=Object.keys(stands).sort((a,b)=>stands[a].name.localeCompare(stands[b].name,"fi"));
+ if(!ids.length){const e=document.createElement("div");e.className="mu";e.textContent="Ei passeja.";box.append(e);return}
+ ids.forEach(id=>{const s=stands[id],list=feedings.filter(f=>f.stand===id).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.t||0)-(a.t||0)),last=list[0];
+  const r=document.createElement("div");r.className="fr";const h=document.createElement("div");h.className="frh";
+  const nm=document.createElement("span");nm.className="snm";nm.textContent=s.name;
+  const dd=document.createElement("span");const ds=last?daysSince(last.date):null;
+  dd.className="fdays "+(ds==null?"none":ds<=3?"good":ds<=7?"mid":"old");
+  dd.textContent=ds==null?(last?"–":"Ei kirjauksia"):ds<=0?"Tänään":ds===1?"Eilen":ds+" pv sitten";h.append(nm,dd);r.append(h);
+  if(last){const m=document.createElement("div");m.className="mu";m.textContent=[isoToFi(last.date),feedWhat(last)||"rehu ei tiedossa",last.by,last.note].filter(Boolean).join(" · ");r.append(m)}
+  if(list[1]){const pv=document.createElement("div");pv.className="fprev";pv.textContent="Edellinen: "+[isoToFi(list[1].date),feedWhat(list[1]),list[1].by].filter(Boolean).join(" · ");r.append(pv)}
+  const b=document.createElement("button");b.type="button";b.textContent="Kirjaa ruokinta";b.onclick=()=>openFeed(id);r.append(b);box.append(r)})}
+function renderFeedSel(){document.querySelectorAll("#fwhat button").forEach(b=>{const on=!!fsel[b.dataset.v];b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))})}
+document.querySelectorAll("#fwhat button").forEach(b=>b.onclick=()=>{fsel[b.dataset.v]=!fsel[b.dataset.v];renderFeedSel()});
+function openFeed(id){if(!db){return}feedFor=id;fsel={kaura:false,porkkana:false};renderFeedSel();
+ $("#ftitle").textContent="Ruokinta: "+stands[id].name;$("#fsub").textContent="Mitä automaattiin lisättiin? Valitse yksi tai molemmat.";$("#fsub").style.color="";
+ $("#fby").value=myName();$("#fdate").value=isoToFi(todayStr());$("#fnote").value="";$("#fsheet").hidden=false;$("#fsheet").scrollTop=0}
+function closeFeed(){feedFor=null;$("#fsheet").hidden=true}
+$("#fx").onclick=closeFeed;
+$("#fsave").onclick=async()=>{const id=feedFor;if(!id||!db)return;const di=fiToIso($("#fdate").value);
+ if(di===null){$("#fsub").textContent="Tarkista päivämäärä: muoto päivä.kuukausi.vuosi, esim. 1.12.2026.";$("#fsub").style.color="var(--busy)";$("#fdate").focus();return}
+ const by=$("#fby").value.trim(),data={stand:id,kaura:!!fsel.kaura,porkkana:!!fsel.porkkana,by,date:di||todayStr(),note:$("#fnote").value.trim(),t:Date.now()};
+ $("#fsave").disabled=true;
+ try{await db.collection("feedings").doc("f"+Date.now()+Math.random().toString(36).slice(2,6)).set(data);
+  logEv("feed",(by||"Joku")+" ruokki passin "+stands[id].name+(feedWhat(data)?" ("+feedWhat(data)+")":""));closeFeed()}
+ catch(e){$("#fsub").textContent=e&&e.code==="permission-denied"?"Tallennus estettiin. Tietokannan säännöt pitää päivittää (Firebase › Firestore › Rules).":"Tallennus ei onnistunut. Tarkista nettiyhteys ja yritä uudelleen.";$("#fsub").style.color="var(--busy)"}
+ finally{$("#fsave").disabled=false}};
 const SYN=29.530588853;
 function moonInfo(d){const age=(((d-Date.UTC(2000,0,6,18,14))/864e5)%SYN+SYN)%SYN,p=age/SYN;
  const ill=(1-Math.cos(2*Math.PI*p))/2;
@@ -601,10 +657,11 @@ $("#joinc").addEventListener("keydown",e=>{if(e.key==="Enter")$("#joinb").click(
   try{db=await connectDb(code)}catch(e){db=null;showWarn("Yhteys tietokantaan ei onnistunut. Tarkista nettiyhteys ja lataa sivu uudelleen.");return}
   const denied=e=>{if(e&&e.code==="permission-denied"){db=null;showWarn("Ryhmäkoodi ei kelpaa. Pyydä porukalta oikea linkki.",true)}};
   await seedDb();
-  db.collection("stands").onSnapshot(s=>{stands={};s.docs.forEach(d=>stands[d.id]=d.data());draw();renderSheet()},denied);
+  db.collection("stands").onSnapshot(s=>{stands={};s.docs.forEach(d=>stands[d.id]=d.data());draw();renderSheet();drawFeed()},denied);
   db.collection("events").orderBy("t","desc").limit(15).onSnapshot(sn=>{const list=sn.docs.map(d=>d.data());drawEvents(list);
    const fresh=list.filter(e=>e.t>evSeen&&e.by!==uid).reverse();fresh.forEach(e=>toast(e.text,e.kind==="take"||e.kind==="permit"||e.kind==="ban"));
    if(list.length)evSeen=Math.max(evSeen,list[0].t||0)},denied);
+  db.collection("feedings").orderBy("t","desc").limit(300).onSnapshot(sn=>{feedings=sn.docs.map(d=>d.data());drawFeed()},()=>{});
   db.collection("permits").onSnapshot(s=>{permits={};s.docs.forEach(d=>permits[d.id]=d.data());drawPermits();draw()},denied);
   db.collection("weather").doc("now").onSnapshot(s=>{wx=s.exists?s.data():null;showWx()},denied);
 })();
