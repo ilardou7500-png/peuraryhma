@@ -118,6 +118,16 @@ button.z{min-width:48px;padding:6px 10px}
 .wind .ntt{font-family:var(--fh);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
 .wind .ntv{font-family:var(--fh);font-size:26px;font-weight:700;line-height:1.1}
 .wind .mu{font-size:13px;color:var(--mu2)}
+#ksheet{max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.kf{display:flex;flex-direction:column;gap:6px;min-width:0}
+.kl2{font-family:var(--fh);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kg2 input{width:100%;min-width:0}
+.kgrid button.on,.seg button.on{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
+#kills{display:flex;flex-direction:column}
+.kr{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--bd);border-radius:0;padding:10px 0;min-height:44px;color:var(--tx);font:500 15px/1.3 var(--fb);text-transform:none;letter-spacing:0}
+.kr:first-child{border-top:0}.kr b{font-weight:700}.kr .mu{font-size:13px}
 [hidden]{display:none!important}
 </style></head><body>
 <header class="hd">
@@ -132,11 +142,19 @@ button.z{min-width:48px;padding:6px 10px}
  <div class="mu" id="shmsg" style="font-size:13px"></div>
  <a id="shll" target="_blank" rel="noopener"></a>
 </div>
-<div class="sheet" id="ksheet" role="dialog" aria-label="Missä ammuttu" hidden>
- <div class="shh"><h2>Missä ammuttu?</h2><button id="kx" aria-label="Peruuta">✕</button></div>
+<div class="sheet" id="ksheet" role="dialog" aria-label="Saaliin tiedot" hidden>
+ <div class="shh"><h2 id="ktitle">Uusi saalis</h2><button id="kx" aria-label="Sulje">✕</button></div>
  <div class="mu" id="ksub"></div>
- <div class="kgrid" id="kopts"></div>
- <button id="kskip" style="width:100%">Ei tiedossa · ohita</button>
+ <div class="kf"><div class="kl2">Passi</div><div class="kgrid" id="kopts"></div></div>
+ <div class="kf"><div class="kl2">Sukupuoli</div><div class="seg" id="ksex"><button type="button" data-v="naaras">Naaras</button><button type="button" data-v="uros">Uros</button></div></div>
+ <div class="kg2">
+  <label class="kf"><span class="kl2">Teuraspaino (kg)</span><input id="kw" type="text" inputmode="decimal" placeholder="esim. 24,5" autocomplete="off"></label>
+  <label class="kf"><span class="kl2">Ampuja</span><input id="ks" type="text" placeholder="Nimi" autocomplete="off"></label>
+  <label class="kf"><span class="kl2">Päivämäärä</span><input id="kd" type="text" inputmode="text" placeholder="esim. 1.12.2026" autocomplete="off"></label>
+  <label class="kf"><span class="kl2">Kellonaika</span><input id="kt" type="text" inputmode="text" placeholder="esim. 18.30" autocomplete="off"></label>
+ </div>
+ <button id="ksave" class="p" style="width:100%">Merkitse saalis</button>
+ <button id="krel" style="width:100%" hidden>Palauta lupa vapaaksi</button>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="c" id="warn" hidden></div>
@@ -197,7 +215,8 @@ button.z{min-width:48px;padding:6px 10px}
  <h2>Peuraluvat</h2>
  <div class="pg"><div class="ph"><b>Aikuiset</b><span class="mu" id="pa-c"></span></div><div class="pr" id="pa"></div></div>
  <div class="pg"><div class="ph"><b>Vasat</b><span class="mu" id="pv-c"></span></div><div class="pr" id="pv"></div></div>
- <div class="mu" id="pmsg">Napauta lupaa merkitäksesi sen käytetyksi. Napauta uudelleen vahvistaaksesi.</div>
+ <div class="pg" id="killsw" hidden><div class="ph"><b>Saaliit</b></div><div id="kills"></div></div>
+ <div class="mu" id="pmsg">Napauta vapaata lupaa merkitäksesi saaliin. Napauta käytettyä lupaa muokataksesi tietoja.</div>
  <button type="button" class="lnk" id="pedit" aria-expanded="false">Muokkaa lupamääriä</button>
  <div class="pedp" id="pedp" hidden>
   <div class="prow"><span>Aikuiset</span><span class="mu" id="pu-adult"></span><button type="button" class="stp" data-t="adult" data-d="-1" aria-label="Vähennä aikuisia">−</button><output id="pq-adult">0</output><button type="button" class="stp" data-t="adult" data-d="1" aria-label="Lisää aikuisia">+</button></div>
@@ -234,7 +253,7 @@ const fmt=(la,lo)=>la.toFixed(5)+", "+lo.toFixed(5);
 const DEER_A='<path class="ic" d="M14 6c-1 4 0 7 3 9l-4 1c-2 0-4-2-5-4 0 3 2 6 5 7l4 1c-2 1-3 3-3 6l1 9c0 4 3 7 6 8h2c3-1 6-4 6-8l1-9c0-3-1-5-3-6l4-1c3-1 5-4 5-7-1 2-3 4-5 4l-4-1c3-2 4-5 3-9-1 3-2 5-4 6l-1-5-1 6h-4l-1-6-1 5c-2-1-3-3-4-6z"/><circle class="sp" cx="20" cy="27" r="1.4"/><circle class="sp" cx="28" cy="27" r="1.4"/>';
 const DEER_V='<path class="ic" d="M11 16c3 0 6 1 8 3h10c2-2 5-3 8-3-1 4-3 6-6 7 1 1 1 3 1 5l-1 7c-1 4-3 6-6 7h-2c-3-1-5-3-6-7l-1-7c0-2 0-4 1-5-3-1-5-3-6-7z"/><circle class="sp" cx="20" cy="27" r="1.4"/><circle class="sp" cx="28" cy="27" r="1.4"/><circle class="sp" cx="24" cy="20.5" r="1"/><circle class="sp" cx="21" cy="21.5" r=".8"/><circle class="sp" cx="27" cy="21.5" r=".8"/>';
 let permits={},pend=null,pendT=0;
-function drawPermits(){
+function drawPermits(){setTimeout(drawKills,0);
  for(const[k,box,cnt,ico]of[["adult","#pa","#pa-c",DEER_A],["calf","#pv","#pv-c",DEER_V]]){
   const el_=$(box);el_.textContent="";const list=Object.entries(permits).filter(([,p])=>p.type===k).sort((a,b)=>(a[1].n||0)-(b[1].n||0));
   const left=list.filter(([,p])=>!p.used).length;$(cnt).textContent=list.length?left+" / "+list.length+" jäljellä":"Ei lupia";
@@ -242,17 +261,11 @@ function drawPermits(){
    const sv=document.createElementNS(NS,"svg");sv.setAttribute("viewBox","0 0 48 48");sv.setAttribute("aria-hidden","true");sv.innerHTML=ico;
    const t=document.createElement("span");
    if(pend===id)t.textContent=p.used?"Palauta?":"Vahvista?";
-   else if(p.used){const a=p.usedAt?new Date(p.usedAt):null;t.textContent=(p.usedBy||"Käytetty")+(a?" "+a.getDate()+"."+(a.getMonth()+1)+".":"")}
+   else if(p.used){const a=p.usedAt?new Date(p.usedAt):null;t.textContent=(p.shooter||p.usedBy||"Käytetty")+(p.date?" "+fiDate(p.date):a?" "+a.getDate()+"."+(a.getMonth()+1)+".":"")}
    else t.textContent="Vapaa";
    b.setAttribute("aria-label",(k==="adult"?"Aikuinen":"Vasa")+" lupa "+(p.n||"")+": "+(p.used?"käytetty":"vapaa"));
    b.append(sv,t);if(p.used&&p.stand&&stands[p.stand]&&pend!==id){const z=document.createElement("span");z.className="pst";z.textContent=stands[p.stand].name;b.append(z)}b.onclick=()=>permitTap(id);el_.append(b)})}}
-function permitTap(id){if(!db){$("#pmsg").textContent="Kirjaudu sisään, niin voit merkitä luvan.";return}
- const p=permits[id];if(!p)return;
- if(pend!==id){pend=id;clearTimeout(pendT);pendT=setTimeout(()=>{pend=null;drawPermits()},5000);
-  $("#pmsg").textContent=p.used?"Napauta uudelleen palauttaaksesi luvan vapaaksi.":"Napauta uudelleen merkitäksesi luvan käytetyksi.";drawPermits();return}
- pend=null;clearTimeout(pendT);
- if(!p.used){openKill(id)}
- else{db.collection("permits").doc(id).update({used:false,usedBy:"",usedAt:0,stand:""});logEv("unpermit",(myName()||"Joku")+" palautti "+(p.type==="adult"?"aikuisen peuran":"vasan")+" luvan vapaaksi");$("#pmsg").textContent="Lupa palautettu vapaaksi."}}
+
 
 function skySvg(c){const moon='<path d="M40 10a17 17 0 1 0 14 26A14 14 0 0 1 40 10z" fill="var(--moonc)"/>',
  st='<circle cx="14" cy="14" r="1.6" fill="var(--moonc)"/><circle cx="22" cy="7" r="1.1" fill="var(--moonc)"/><circle cx="9" cy="28" r="1.2" fill="var(--moonc)"/>',
@@ -329,17 +342,7 @@ $("#psave").onclick=async()=>{if(!db||!pdraft)return;const msgs=[];$("#psave").d
 
 function killCounts(){const kc={};Object.values(permits).forEach(p=>{if(p.used&&p.stand){const c=kc[p.stand]=kc[p.stand]||{a:0,v:0};c[p.type==="adult"?"a":"v"]++}});return kc}
 function killText(c){return [c.a?c.a+(c.a===1?" aikuinen":" aikuista"):"",c.v?c.v+(c.v===1?" vasa":" vasaa"):""].filter(Boolean).join(", ")}
-let killFor=null;
-function openKill(id){killFor=id;const p=permits[id];$("#ksub").textContent=(p.type==="adult"?"Aikuinen peura":"Vasa")+". Valitse passi tai ohita.";
- const box=$("#kopts");box.textContent="";Object.entries(stands).sort((a,b)=>a[1].name.localeCompare(b[1].name,"fi")).forEach(([sid,s])=>{const b=document.createElement("button");b.type="button";b.textContent=s.name;b.onclick=()=>commitKill(sid);box.append(b)});
- $("#ksheet").hidden=false}
-function closeKill(){killFor=null;$("#ksheet").hidden=true}
-function commitKill(sid){const id=killFor;closeKill();const p=permits[id];if(!p||p.used||!db)return;const n=myName();
- db.collection("permits").doc(id).update({used:true,usedBy:n||"",usedAt:Date.now(),stand:sid||""});
- const left=Object.values(permits).filter(q=>q.type===p.type&&!q.used).length-1,sn=sid&&stands[sid]?stands[sid].name:"";
- logEv("permit",(n||"Joku")+" käytti "+(p.type==="adult"?"aikuisen peuran":"vasan")+" luvan"+(sn?" · "+sn:"")+" · jäljellä "+left);
- $("#pmsg").textContent="Lupa merkitty käytetyksi."+(n?"":" Kirjoita nimesi Alue ja passit -kohtaan, niin se näkyy luvassa.")}
-$("#kx").onclick=closeKill;$("#kskip").onclick=()=>commitKill("");
+
 
 function renderWind(deg,kmh,gustKmh){if(deg==null||kmh==null)return;
  const i=Math.round(((deg%360)+360)%360/45)%8,from=["pohjoisesta","koillisesta","idästä","kaakosta","etelästä","lounaasta","lännestä","luoteesta"][i],
@@ -348,6 +351,70 @@ function renderWind(deg,kmh,gustKmh){if(deg==null||kmh==null)return;
  $("#wv").textContent=ms(kmh)+" m/s "+from;
  $("#wm").textContent=(gustKmh!=null?"Puuskat "+ms(gustKmh)+" m/s · ":"")+"haju kulkee "+to;
  $("#wind").hidden=false}
+
+function permitTap(id){if(!db){$("#pmsg").textContent="Ei yhteyttä, lupia ei voi nyt merkitä.";return}if(!permits[id])return;openKill(id)}
+let killFor=null,ksex="",kstand="",krel=false;
+const pad2=n=>String(n).padStart(2,"0");
+const todayStr=d=>{d=d||new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())};
+const nowTime=d=>{d=d||new Date();return pad2(d.getHours())+":"+pad2(d.getMinutes())};
+const fiDate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?(+m[3])+"."+(+m[2])+".":""};
+const fiTime=s=>(s||"").replace(":",".");
+const isoToFi=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?(+m[3])+"."+(+m[2])+"."+m[1]:""};
+function fiToIso(v){v=(v||"").trim();if(!v)return"";const m=/^(\d{1,2})[.\/-](\d{1,2})[.\/-]?(\d{2,4})?$/.exec(v.replace(/\s/g,""));if(!m)return null;
+ let d=+m[1],mo=+m[2],y=m[3]?+m[3]:new Date().getFullYear();if(y<100)y+=2000;
+ const t=new Date(y,mo-1,d);if(t.getFullYear()!==y||t.getMonth()!==mo-1||t.getDate()!==d)return null;return y+"-"+pad2(mo)+"-"+pad2(d)}
+function fiToTime(v){v=(v||"").trim();if(!v)return"";const m=/^(\d{1,2})(?:[.:,]?(\d{2}))?$/.exec(v.replace(/\s/g,""));if(!m)return null;
+ const h=+m[1],mi=m[2]?+m[2]:0;if(h>23||mi>59)return null;return pad2(h)+":"+pad2(mi)}
+
+function openKill(id){killFor=id;const p=permits[id],edit=!!p.used;krel=false;
+ $("#ktitle").textContent=edit?"Saaliin tiedot":"Uusi saalis";
+ $("#ksub").textContent=(p.type==="adult"?"Aikuinen peura":"Vasa")+" · kaikki kentät ovat vapaaehtoisia.";
+ kstand=edit?(p.stand||""):"";ksex=edit?(p.sex||""):"";
+ $("#kw").value=edit&&p.weight!=null?String(p.weight).replace(".",","):"";
+ $("#kd").value=isoToFi(edit?(p.date||""):todayStr());
+ $("#kt").value=fiTime(edit?(p.time||""):nowTime());
+ $("#ks").value=edit?(p.shooter!=null?p.shooter:(p.usedBy||"")):myName();
+ renderKillOpts();
+ $("#ksave").textContent=edit?"Tallenna muutokset":"Merkitse saalis";
+ $("#krel").hidden=!edit;$("#krel").textContent="Palauta lupa vapaaksi";$("#krel").classList.remove("p");
+ $("#ksheet").hidden=false;$("#ksheet").scrollTop=0}
+function renderKillOpts(){const box=$("#kopts");box.textContent="";
+ [["","Ei tiedossa"]].concat(Object.entries(stands).sort((a,b)=>a[1].name.localeCompare(b[1].name,"fi")).map(([sid,s])=>[sid,s.name])).forEach(([sid,nm])=>{
+  const b=document.createElement("button");b.type="button";b.textContent=nm;b.className=kstand===sid?"on":"";b.setAttribute("aria-pressed",String(kstand===sid));
+  b.onclick=()=>{kstand=sid;renderKillOpts()};box.append(b)});
+ document.querySelectorAll("#ksex button").forEach(b=>{const on=b.dataset.v===ksex;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))})}
+document.querySelectorAll("#ksex button").forEach(b=>b.onclick=()=>{ksex=ksex===b.dataset.v?"":b.dataset.v;renderKillOpts()});
+function closeKill(){killFor=null;$("#ksheet").hidden=true}
+$("#kx").onclick=closeKill;
+$("#ksave").onclick=()=>{const id=killFor,p=permits[id];if(!p||!db)return;
+ const w=$("#kw").value.trim().replace(",","."),wn=w===""?null:Math.round(parseFloat(w)*10)/10;
+ if(w!==""&&(isNaN(wn)||wn<=0||wn>200)){$("#ksub").textContent="Tarkista teuraspaino: anna kilot numerona, esim. 24,5.";$("#kw").focus();return}
+ const di=fiToIso($("#kd").value),ti=fiToTime($("#kt").value);
+ if(di===null){$("#ksub").textContent="Tarkista päivämäärä: muoto päivä.kuukausi.vuosi, esim. 1.12.2026.";$("#kd").focus();return}
+ if(ti===null){$("#ksub").textContent="Tarkista kellonaika: muoto tunnit.minuutit, esim. 18.30.";$("#kt").focus();return}
+ const data={stand:kstand,sex:ksex,weight:wn,date:di,time:ti,shooter:$("#ks").value.trim()};
+ const n=myName();
+ if(!p.used){Object.assign(data,{used:true,usedBy:n||"",usedAt:Date.now()});db.collection("permits").doc(id).update(data);
+  const left=Object.values(permits).filter(q=>q.type===p.type&&!q.used).length-1,sn=kstand&&stands[kstand]?stands[kstand].name:"";
+  const det=[data.sex,data.weight!=null?String(data.weight).replace(".",",")+" kg":""].filter(Boolean).join(", ");
+  logEv("permit",(data.shooter||n||"Joku")+" ampui "+(p.type==="adult"?"aikuisen peuran":"vasan")+(det?" ("+det+")":"")+(sn?" · "+sn:"")+" · jäljellä "+left);
+  $("#pmsg").textContent="Saalis merkitty."}
+ else{db.collection("permits").doc(id).update(data);$("#pmsg").textContent="Saaliin tiedot päivitetty."}
+ closeKill()};
+$("#krel").onclick=()=>{const id=killFor,p=permits[id];if(!p||!db)return;
+ if(!krel){krel=true;$("#krel").textContent="Vahvista: palauta lupa vapaaksi";$("#krel").classList.add("p");return}
+ db.collection("permits").doc(id).update({used:false,usedBy:"",usedAt:0,stand:"",sex:"",weight:null,date:"",time:"",shooter:""});
+ logEv("unpermit",(myName()||"Joku")+" palautti "+(p.type==="adult"?"aikuisen peuran":"vasan")+" luvan vapaaksi");$("#pmsg").textContent="Lupa palautettu vapaaksi.";closeKill()};
+function drawKills(){const box=$("#kills");if(!box)return;box.textContent="";
+ const list=Object.entries(permits).filter(([,p])=>p.used).sort((a,b)=>((b[1].date||"")+(b[1].time||"")).localeCompare((a[1].date||"")+(a[1].time||""))||(b[1].usedAt||0)-(a[1].usedAt||0));
+ $("#killsw").hidden=!list.length;
+ list.forEach(([id,p])=>{const r=document.createElement("button");r.type="button";r.className="kr";
+  const t=document.createElement("b");t.textContent=[p.type==="adult"?"Aikuinen":"Vasa",p.sex,p.weight!=null?String(p.weight).replace(".",",")+" kg":""].filter(Boolean).join(" · ");
+  const m=document.createElement("span");m.className="mu";
+  const when=[fiDate(p.date),p.time?"klo "+fiTime(p.time):""].filter(Boolean).join(" ");
+  const parts=[p.stand&&stands[p.stand]?stands[p.stand].name:"",when,p.shooter||p.usedBy||""].filter(Boolean);
+  m.textContent=parts.length?parts.join(" · "):"Ei lisätietoja · napauta lisätäksesi";
+  r.append(t,m);r.onclick=()=>openKill(id);box.append(r)})}
 const SYN=29.530588853;
 function moonInfo(d){const age=(((d-Date.UTC(2000,0,6,18,14))/864e5)%SYN+SYN)%SYN,p=age/SYN;
  const ill=(1-Math.cos(2*Math.PI*p))/2;
